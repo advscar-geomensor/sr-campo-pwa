@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F2942" />
+  <title>SR-CAMPO | SAMUEL REIS — Geomensura &amp; Topografia</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./assets/icon-app.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Montserrat:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="./css/fonts.css" />
+  <link rel="stylesheet" href="./css/theme.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+</head>
+<body>
+  <div id="map"></div>
+
+  <header class="top-bar liquid-glass contour-backdrop">
+    <div class="brand-wrap">
+      <img src="./assets/logo-samuel-reis.svg" alt="SAMUEL REIS" class="brand-logo" />
+      <div>
+        <div class="brand-title">SAMUEL REIS — Geomensura &amp; Topografia</div>
+        <div class="brand-sub mono">Samuel Clemente Alves dos Reis | CFT 09848242600 | INCRA/SIGEF: OMOM | (34) 9 9102-4033</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <select id="basemapSelect" class="select-glass" aria-label="Mapa base">
+        <option value="esri">Satélite Esri HD</option>
+        <option value="opentopo">Relevo OpenTopoMap</option>
+        <option value="osm">OpenStreetMap</option>
+      </select>
+      <span id="zoneBadge" class="pill mono">UTM 23S (EPSG:31983)</span>
+      <span id="netBadge" class="pill mono pill-online">ONLINE</span>
+      <button id="btnToggleDrawer" class="btn" type="button">Painel</button>
+    </div>
+  </header>
+
+  <aside id="sideDrawer" class="side-drawer liquid-glass contour-backdrop">
+    <div class="drawer-tabs">
+      <button class="tab-btn active" data-tab="tabKml" type="button">KML &amp; Vértices</button>
+      <button class="tab-btn" data-tab="tabOffline" type="button">Offline 1m/px</button>
+      <button class="tab-btn" data-tab="tabField" type="button">Campo &amp; GPS</button>
+    </div>
+    <div class="drawer-body">
+      <section id="tabKml" class="tab-panel active">
+        <div id="dropZone" class="dropzone">
+          <strong>Importar .KML ou .KMZ</strong>
+          <div style="font-size:11px;opacity:.75;margin-top:4px">Toque ou arraste o arquivo para projetar vértices V1..Vn</div>
+          <input id="fileInput" type="file" accept=".kml,.kmz" hidden />
+        </div>
+        <div id="extrapolationNotice" class="pill pill-warn hidden" style="font-size:11px;border-radius:10px">
+          Aviso Técnico: vértices extrapolados para o fuso ativo.
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-item"><div class="metric-label">Área (ha)</div><div id="mHa" class="metric-val mono">0.0000 ha</div></div>
+          <div class="metric-item"><div class="metric-label">Perímetro</div><div id="mPerim" class="metric-val mono">0.00 m</div></div>
+          <div class="metric-item"><div class="metric-label">Alq. Mineiro (4,84)</div><div id="mAlqMg" class="metric-val mono">0.0000 alq</div></div>
+          <div class="metric-item"><div class="metric-label">Alq. Paulista (2,42)</div><div id="mAlqSp" class="metric-val mono">0.0000 alq</div></div>
+        </div>
+        <div class="field-row">
+          <button id="btnExportCsv" class="btn btn-topo" type="button" disabled>Exportar CSV</button>
+          <button id="btnExportKml" class="btn" type="button" disabled>Exportar KML</button>
+        </div>
+        <div id="vertexList" class="vertex-list"></div>
+      </section>
+
+      <section id="tabOffline" class="tab-panel">
+        <div class="card">
+          <div style="font-size:12px;font-weight:600;margin-bottom:8px">Baixar Trecho (~1 m/px) em IndexedDB</div>
+          <input id="boxName" class="select-glass" style="width:100%;margin-bottom:8px" placeholder="Nome do trecho (ex.: Fazenda Boa Vista)" />
+          <div class="field-row" style="margin-bottom:8px">
+            <button id="btnDrawBox" class="btn" type="button">Desenhar Quadrado</button>
+            <button id="btnQuickBox" class="btn" type="button">Quadrado 1 km²</button>
+          </div>
+          <div id="boxEstimate" class="mono" style="font-size:11px;margin-bottom:6px;opacity:.85">Selecione uma área no mapa.</div>
+          <div class="progress-track" style="margin-bottom:8px"><div id="boxProgressFill" class="progress-fill"></div></div>
+          <div class="field-row">
+            <button id="btnDownloadBox" class="btn btn-primary" type="button" disabled>Baixar Offline</button>
+            <button id="btnCancelBox" class="btn" type="button" disabled>Cancelar</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span id="offlineStats" class="mono" style="font-size:11px">0 áreas • 0 tiles</span>
+          <button id="btnClearOffline" class="btn" type="button">Limpar Tudo</button>
+        </div>
+        <div id="offlineAreasList" class="vertex-list"></div>
+      </section>
+
+      <section id="tabField" class="tab-panel">
+        <div class="card">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Fuso UTM Ativo (SIRGAS 2000)</div>
+          <select id="zoneSelect" class="select-glass" style="width:100%">
+            <option value="21">Zona 21S (EPSG:31981)</option>
+            <option value="22">Zona 22S (EPSG:31982)</option>
+            <option value="23" selected>Zona 23S (EPSG:31983)</option>
+            <option value="24">Zona 24S (EPSG:31984)</option>
+          </select>
+        </div>
+        <div class="card">
+          <div style="font-size:12px;font-weight:600;margin-bottom:8px">GPS &amp; Pontos em Campo</div>
+          <div class="field-row" style="margin-bottom:8px">
+            <button id="btnGps" class="btn btn-primary" type="button">Ativar GPS</button>
+            <button id="btnMarkGps" class="btn btn-topo" type="button">Marcar GPS</button>
+            <button id="btnMarkMap" class="btn" type="button">Marcar Toque</button>
+          </div>
+          <div id="gpsStatus" class="mono" style="font-size:11px;opacity:.85">GPS inativo.</div>
+        </div>
+        <div id="waypointList" class="vertex-list"></div>
+      </section>
+    </div>
+  </aside>
+
+  <div class="compass-rose liquid-glass" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none">
+      <circle cx="32" cy="32" r="28" stroke="#F5F5F7" stroke-opacity="0.25" stroke-width="1.2"/>
+      <polygon points="32,6 37,30 32,25 27,30" fill="#F27D26"/>
+      <polygon points="32,58 37,34 32,39 27,34" fill="#F5F5F7" fill-opacity="0.45"/>
+      <text x="32" y="15" text-anchor="middle" fill="#F5F5F7" font-size="7" font-weight="700" font-family="Montserrat,sans-serif">N</text>
+    </svg>
+  </div>
+
+  <footer class="coord-hud liquid-glass mono">
+    <span id="cursorCoord">E -- | N -- | Uberaba/MG e Triângulo Mineiro</span>
+    <span>contato@samuelreisagrimensura.com.br</span>
+  </footer>
+
+  <div id="utmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box liquid-glass">
+      <h3 id="utmModalTitle" style="font-size:16px;margin-bottom:8px">Divisa UTM</h3>
+      <p id="utmModalMessage" style="font-size:13px;line-height:1.45;margin:0 0 14px;color:var(--text-muted)"></p>
+      <div id="utmModalOptions" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

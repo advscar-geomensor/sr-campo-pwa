@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="appGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F2942"/>
+      <stop offset="100%" stop-color="#081624"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#appGrad)"/>
+  <path d="M48 340C120 268 184 368 260 310C330 256 396 332 464 274" stroke="#3B6B43" stroke-width="12" stroke-linecap="round"/>
+  <path d="M48 394C132 334 204 422 288 366C358 320 412 376 464 344" stroke="#3B6B43" stroke-width="9" stroke-linecap="round" opacity="0.65"/>
+  <circle cx="256" cy="230" r="108" stroke="#F5F5F7" stroke-opacity="0.28" stroke-width="7" stroke-dasharray="16 12"/>
+  <circle cx="256" cy="230" r="58" stroke="#F27D26" stroke-width="10"/>
+  <path d="M256 88V158M256 302V372M114 230H184M328 230H398" stroke="#F5F5F7" stroke-width="10" stroke-linecap="round"/>
+  <polygon points="256,138 278,196 256,182 234,196" fill="#F27D26"/>
+  <circle cx="256" cy="230" r="15" fill="#F27D26"/>
+  <text x="256" y="456" text-anchor="middle" fill="#F5F5F7" font-family="sans-serif" font-weight="700" font-size="38" letter-spacing="4">SR-CAMPO</text>
+</svg>

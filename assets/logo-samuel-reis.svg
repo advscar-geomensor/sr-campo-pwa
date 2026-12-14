@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" aria-label="SAMUEL REIS Geomensura">
+  <defs>
+    <linearGradient id="srBg" x1="12" y1="10" x2="108" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F2942"/>
+      <stop offset="100%" stop-color="#081624"/>
+    </linearGradient>
+    <linearGradient id="srAccent" x1="25" y1="25" x2="95" y2="95" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F27D26"/>
+      <stop offset="100%" stop-color="#FF9A4D"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#srBg)" stroke="#F5F5F7" stroke-opacity="0.22" stroke-width="2"/>
+  <path d="M18 78C34 62 46 84 62 72C76 62 88 76 102 64" stroke="#3B6B43" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+  <path d="M18 90C36 78 52 96 70 84C84 74 94 86 102 80" stroke="#3B6B43" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+  <circle cx="60" cy="54" r="24" stroke="#F5F5F7" stroke-opacity="0.32" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <circle cx="60" cy="54" r="13" stroke="url(#srAccent)" stroke-width="2.4"/>
+  <path d="M60 22V38M60 70V86M28 54H44M76 54H92" stroke="#F5F5F7" stroke-width="2.2" stroke-linecap="round"/>
+  <polygon points="60,34 65,48 60,44 55,48" fill="url(#srAccent)"/>
+  <circle cx="60" cy="54" r="3.5" fill="#F27D26"/>
+</svg>
