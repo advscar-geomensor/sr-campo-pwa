@@ -1,4 +1,4 @@
-const CACHE_VERSION = "sr-campo-shell-v2";
+const CACHE_VERSION = "sr-campo-shell-v3";
 const CDN_CACHE = "sr-campo-cdn-v1";
 
 const APP_SHELL = [
@@ -20,7 +20,15 @@ const APP_SHELL = [
   "./js/environmental-tools.js",
   "./js/field-nav.js",
   "./js/report-generator.js",
-  "./js/ui-field-tools.js",
+  "./js/project-store.js",
+  "./js/export-bundle.js",
+  "./js/page-projects.js",
+  "./js/page-kml.js",
+  "./js/page-croqui.js",
+  "./js/page-vistoria.js",
+  "./js/page-gps.js",
+  "./js/page-offline.js",
+  "./js/page-export.js",
   "./js/app.js",
 ];
 
@@ -41,20 +49,14 @@ const CDN_HOSTS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(APP_SHELL))
-  );
+  event.waitUntil(caches.open(CACHE_VERSION).then((cache) => cache.addAll(APP_SHELL)));
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((k) => k !== CACHE_VERSION && k !== CDN_CACHE)
-          .map((k) => caches.delete(k))
-      )
+      Promise.all(keys.filter((k) => k !== CACHE_VERSION && k !== CDN_CACHE).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -65,9 +67,7 @@ async function staleWhileRevalidate(request, cacheName) {
   const cached = await cache.match(request);
   const fetched = fetch(request)
     .then((res) => {
-      if (res && (res.ok || res.type === "opaque")) {
-        cache.put(request, res.clone());
-      }
+      if (res && (res.ok || res.type === "opaque")) cache.put(request, res.clone());
       return res;
     })
     .catch(() => cached);
@@ -77,10 +77,8 @@ async function staleWhileRevalidate(request, cacheName) {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
-
   const url = new URL(request.url);
-  if (url.pathname.startsWith("/api/geo/tile")) return;
-  if (TILE_HOSTS.includes(url.hostname)) return;
+  if (url.pathname.startsWith("/api/geo/tile") || TILE_HOSTS.includes(url.hostname)) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
@@ -101,8 +99,6 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.origin === self.location.origin) {
-    event.respondWith(
-      caches.match(request).then((cached) => cached || fetch(request))
-    );
+    event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
   }
 });

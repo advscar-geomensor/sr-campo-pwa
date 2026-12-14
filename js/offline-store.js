@@ -55,12 +55,16 @@ export async function saveArea(area) {
   await txPromise(tx);
 }
 
-export async function listAreas() {
+export async function listAreas(projectId = null) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction("areas", "readonly");
     const req = tx.objectStore("areas").getAll();
-    req.onsuccess = () => resolve((req.result || []).sort((a, b) => b.createdAt - a.createdAt));
+    req.onsuccess = () => {
+      let rows = req.result || [];
+      if (projectId) rows = rows.filter((a) => !a.projectId || a.projectId === projectId);
+      resolve(rows.sort((a, b) => b.createdAt - a.createdAt));
+    };
     req.onerror = () => reject(req.error);
   });
 }
@@ -81,8 +85,8 @@ export async function deleteArea(areaId) {
   await txPromise(tx);
 }
 
-export async function getStorageStats() {
-  const areas = await listAreas();
+export async function getStorageStats(projectId = null) {
+  const areas = await listAreas(projectId);
   const totalTiles = areas.reduce((s, a) => s + (a.tileCount || 0), 0);
   const totalBytes = areas.reduce((s, a) => s + (a.bytes || 0), 0);
   return { areaCount: areas.length, totalTiles, totalBytes };

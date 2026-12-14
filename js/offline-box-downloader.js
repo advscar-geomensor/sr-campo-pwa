@@ -10,8 +10,7 @@ const DIRECT_URLS = {
 
 export function zoomForOneMeterPerPixel(lat) {
   const cos = Math.max(0.2, Math.cos((lat * Math.PI) / 180));
-  const raw = Math.log2(156543.03392 * cos);
-  return Math.max(15, Math.min(18, Math.round(raw)));
+  return Math.max(15, Math.min(18, Math.round(Math.log2(156543.03392 * cos))));
 }
 
 function lonToTileX(lon, z) {
@@ -20,9 +19,7 @@ function lonToTileX(lon, z) {
 
 function latToTileY(lat, z) {
   const rad = (lat * Math.PI) / 180;
-  return Math.floor(
-    ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * 2 ** z
-  );
+  return Math.floor(((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * 2 ** z);
 }
 
 export function enumerateBoxTiles(bounds, zooms) {
@@ -35,9 +32,7 @@ export function enumerateBoxTiles(bounds, zooms) {
     const yMin = latToTileY(ne.lat, z);
     const yMax = latToTileY(sw.lat, z);
     for (let x = xMin; x <= xMax; x++) {
-      for (let y = yMin; y <= yMax; y++) {
-        list.push({ z, x, y });
-      }
+      for (let y = yMin; y <= yMax; y++) list.push({ z, x, y });
     }
   }
   return list;
@@ -61,83 +56,81 @@ export class OfflineBoxController {
   constructor(map) {
     this.map = map;
     this.bounds = null;
+    this.lastInfo = null;
     this.boxLayer = null;
-    this.drawing = false;
-    this.startLatLng = null;
+    this.tempMarkers = [];
     this.abortCtrl = null;
-    this.onSelectionChange = null;
+    this._tapHandler = null;
   }
 
   setQuickSquare(sideMeters = 1000) {
     const c = this.map.getCenter();
     const dLat = (sideMeters / 2) / 111320;
     const dLon = (sideMeters / 2) / (111320 * Math.cos((c.lat * Math.PI) / 180));
-    const bounds = L.latLngBounds([c.lat - dLat, c.lng - dLon], [c.lat + dLat, c.lng + dLon]);
-    this.applyBounds(bounds);
+    return this.applyBounds(L.latLngBounds([c.lat - dLat, c.lng - dLon], [c.lat + dLat, c.lng + dLon]));
   }
 
-  startDraw() {
-    this.stopDraw();
-    this.drawing = true;
-    this.map.dragging.disable();
+  startTwoTapSelection(onStep, onComplete) {
+    this.cancelTwoTapSelection();
+    let corner1 = null;
     this.map.getContainer().style.cursor = "crosshair";
+    onStep?.(1);
 
-    this._onDown = (e) => {
-      this.startLatLng = e.latlng;
-      this.applyBounds(L.latLngBounds(this.startLatLng, this.startLatLng));
+    this._tapHandler = (e) => {
+      if (!corner1) {
+        corner1 = e.latlng;
+        const m = L.circleMarker(corner1, { radius: 7, color: "#fff", weight: 2, fillColor: "#E87A24", fillOpacity: 1 }).addTo(this.map);
+        m.bindTooltip("Canto 1 (SW)", { permanent: true, direction: "top" });
+        this.tempMarkers.push(m);
+        onStep?.(2);
+        return;
+      }
+      const info = this.applyBounds(L.latLngBounds(corner1, e.latlng));
+      this.cancelTwoTapSelection();
+      onComplete?.(info);
     };
-    this._onMove = (e) => {
-      if (!this.startLatLng) return;
-      this.applyBounds(L.latLngBounds(this.startLatLng, e.latlng));
-    };
-    this._onUp = () => {
-      this.startLatLng = null;
-      this.stopDraw();
-    };
-
-    this.map.on("mousedown", this._onDown);
-    this.map.on("mousemove", this._onMove);
-    this.map.on("mouseup", this._onUp);
+    this.map.on("click", this._tapHandler);
   }
 
-  stopDraw() {
-    if (!this.drawing) return;
-    this.drawing = false;
-    this.map.dragging.enable();
+  cancelTwoTapSelection() {
+    if (this._tapHandler) {
+      this.map.off("click", this._tapHandler);
+      this._tapHandler = null;
+    }
+    this.tempMarkers.forEach((m) => this.map.removeLayer(m));
+    this.tempMarkers = [];
     this.map.getContainer().style.cursor = "";
-    this.map.off("mousedown", this._onDown);
-    this.map.off("mousemove", this._onMove);
-    this.map.off("mouseup", this._onUp);
   }
 
   applyBounds(bounds) {
     this.bounds = bounds;
     if (this.boxLayer) this.map.removeLayer(this.boxLayer);
     this.boxLayer = L.rectangle(bounds, {
-      color: "#F27D26",
-      weight: 2,
+      color: "#E87A24",
+      weight: 2.5,
       dashArray: "6 4",
-      fillOpacity: 0.14,
+      fillOpacity: 0.16,
     }).addTo(this.map);
 
     const targetZoom = zoomForOneMeterPerPixel(bounds.getCenter().lat);
     const zooms = [Math.max(14, targetZoom - 2), targetZoom - 1, targetZoom];
     const tiles = enumerateBoxTiles(bounds, zooms);
-    this.onSelectionChange?.({ bounds, zooms, count: tiles.length, max: MAX_TILES });
+    this.lastInfo = { bounds, zooms, count: tiles.length, max: MAX_TILES };
+    return this.lastInfo;
   }
 
   cancelDownload() {
     this.abortCtrl?.abort();
   }
 
-  async downloadSelected({ provider, name, onProgress }) {
-    if (!this.bounds) throw new Error("Desenhe ou selecione um quadrado no mapa.");
+  async downloadSelected({ provider, name, projectId, onProgress }) {
+    if (!this.bounds) throw new Error("Selecione um retângulo no mapa primeiro.");
     const targetZoom = zoomForOneMeterPerPixel(this.bounds.getCenter().lat);
     const zooms = [Math.max(14, targetZoom - 2), targetZoom - 1, targetZoom];
     const queue = enumerateBoxTiles(this.bounds, zooms);
 
     if (queue.length > MAX_TILES) {
-      throw new Error(`Área excede o limite de ${MAX_TILES} tiles (${queue.length}). Reduza o quadrado.`);
+      throw new Error(`Área excede o limite de ${MAX_TILES} tiles (${queue.length}). Selecione um trecho menor.`);
     }
 
     this.abortCtrl = new AbortController();
@@ -157,11 +150,11 @@ export class OfflineBoxController {
       }
     };
 
-    const workers = Array.from({ length: Math.min(6, queue.length) }, worker);
-    await Promise.all(workers);
+    await Promise.all(Array.from({ length: Math.min(6, queue.length) }, worker));
 
     const area = {
       id: areaId,
+      projectId: projectId || null,
       name: name || `Trecho ${new Date().toLocaleTimeString("pt-BR")}`,
       provider,
       bounds: {

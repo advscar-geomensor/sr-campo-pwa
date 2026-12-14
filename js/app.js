@@ -1,219 +1,205 @@
 import { EarthViewer } from "./earth-viewer.js";
-import { exportProjectKml, exportVerticesCsv, importGeoFile, recomputeProject } from "./kml-importer.js";
+import { recomputeProject } from "./kml-importer.js";
 import { OfflineBoxController } from "./offline-box-downloader.js";
-import { clearAllOffline, deleteArea, getStorageStats, listAreas } from "./offline-store.js";
-import { initFieldToolsUi } from "./ui-field-tools.js";
+import { renderCroquiPage } from "./page-croqui.js";
+import { renderExportPage } from "./page-export.js";
+import { renderGpsPage } from "./page-gps.js";
+import { renderKmlPage } from "./page-kml.js";
+import { renderOfflinePage } from "./page-offline.js";
+import { renderProjectsPage } from "./page-projects.js";
+import { renderVistoriaPage } from "./page-vistoria.js";
+import { ensureActiveProject, saveProject } from "./project-store.js";
 import { getActiveZone, onZoneChange, projectPoint, setActiveZone } from "./utm-zone-manager.js";
+
+const BASEMAPS = [
+  { id: "esri", label: "Esri" },
+  { id: "opentopo", label: "Topo" },
+  { id: "osm", label: "OSM" },
+];
+
+const PAGES = {
+  projects: renderProjectsPage,
+  kml: renderKmlPage,
+  croqui: renderCroquiPage,
+  vistoria: renderVistoriaPage,
+  gps: renderGpsPage,
+  offline: renderOfflinePage,
+  export: renderExportPage,
+};
 
 const viewer = new EarthViewer("map");
 const boxCtrl = new OfflineBoxController(viewer.map);
-
-let currentProject = null;
-let currentBasemap = "esri";
-let waypointSeq = 1;
-let markMode = false;
-const fieldTools = initFieldToolsUi({ viewer, getProject: () => currentProject });
-
 const el = (id) => document.getElementById(id);
 
-function registerServiceWorker() {
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  }
+let activeProject = null;
+let basemapIdx = 0;
+let trackingActive = false;
+let headingDeg = null;
+let pendingCoord = null;
+let gpsUiListener = null;
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+
+function updateNet() {
+  const b = el("netBadge");
+  b.textContent = navigator.onLine ? "ON" : "OFF";
+  b.className = `pill mono ${navigator.onLine ? "pill-online" : "pill-offline"}`;
 }
 
-function updateNetworkBadge() {
-  const badge = el("netBadge");
-  const online = navigator.onLine;
-  badge.textContent = online ? "ONLINE" : "OFFLINE";
-  badge.className = `pill mono ${online ? "pill-online" : "pill-offline"}`;
-}
-
-function updateZoneHud(info) {
-  el("zoneBadge").textContent = `UTM ${info.zone}${info.hemi} (${info.epsg})`;
-  el("zoneBadge").className = `pill mono ${info.extrapolated ? "pill-warn" : ""}`;
-  el("zoneSelect").value = String(info.zone);
-  el("extrapolationNotice").classList.toggle("hidden", !info.extrapolated);
-  if (currentProject) {
-    currentProject = recomputeProject(currentProject.features, currentProject.fileName);
-    renderProjectPanel(currentProject);
-    viewer.renderProject(currentProject);
-  }
-}
-
-function renderProjectPanel(project) {
-  const t = project.totals;
-  el("mHa").textContent = `${t.hectares.toFixed(4)} ha`;
-  el("mAlqMg").textContent = `${t.alqueireMineiro.toFixed(4)} alq`;
-  el("mAlqSp").textContent = `${t.alqueirePaulista.toFixed(4)} alq`;
-  el("mPerim").textContent = `${t.perimeterM.toFixed(2)} m`;
-  el("btnExportCsv").disabled = false;
-  el("btnExportKml").disabled = false;
-
-  const list = el("vertexList");
-  list.innerHTML = "";
-  project.vertices.forEach((v) => {
-    const row = document.createElement("div");
-    row.className = "vertex-row mono";
-    row.innerHTML = `<strong>${v.label}</strong><span>E ${v.utm.easting.toFixed(2)} | N ${v.utm.northing.toFixed(2)}</span>`;
-    row.onclick = () => viewer.flyTo(v.lat, v.lon, 18);
-    list.appendChild(row);
-  });
-}
-
-async function refreshOfflineAreas() {
-  const areas = await listAreas();
-  const stats = await getStorageStats();
-  const mb = (stats.totalBytes / (1024 * 1024)).toFixed(2);
-  el("offlineStats").textContent = `${stats.areaCount} área(s) • ${stats.totalTiles} tiles • ${mb} MB`;
-
-  const list = el("offlineAreasList");
-  list.innerHTML = "";
-  areas.forEach((a) => {
-    const row = document.createElement("div");
-    row.className = "vertex-row";
-    row.innerHTML = `<div><strong>${a.name}</strong><div class="mono" style="opacity:.75">${a.provider.toUpperCase()} • z${a.zooms.join(",")} • ${a.tileCount} tiles</div></div>`;
-    const del = document.createElement("button");
-    del.className = "btn";
-    del.textContent = "Excluir";
-    del.onclick = async (ev) => {
-      ev.stopPropagation();
-      await deleteArea(a.id);
-      refreshOfflineAreas();
-    };
-    row.onclick = () => {
-      viewer.map.fitBounds([
-        [a.bounds.south, a.bounds.west],
-        [a.bounds.north, a.bounds.east],
-      ]);
-    };
-    row.appendChild(del);
-    list.appendChild(row);
-  });
-}
-
-function downloadText(filename, content, mime) {
-  const blob = new Blob([content], { type: mime });
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: filename });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-
-async function handleFile(file) {
-  if (!file) return;
-  try {
-    currentProject = await importGeoFile(file);
-    renderProjectPanel(currentProject);
-    viewer.renderProject(currentProject);
-    fieldTools.syncTargets(currentProject);
-  } catch (err) {
-    alert(err.message);
-  }
-}
-
-function setupEvents() {
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.onclick = () => {
-      document.querySelectorAll(".tab-btn, .tab-panel").forEach((n) => n.classList.remove("active"));
-      btn.classList.add("active");
-      el(btn.dataset.tab).classList.add("active");
-    };
-  });
-
-  el("btnToggleDrawer").onclick = () => el("sideDrawer").classList.toggle("collapsed");
-  el("basemapSelect").onchange = (e) => {
-    currentBasemap = e.target.value;
-    viewer.setBasemap(currentBasemap);
-  };
-  el("zoneSelect").onchange = (e) => setActiveZone(Number(e.target.value), "S", false);
-
-  el("fileInput").onchange = (e) => handleFile(e.target.files[0]);
-  el("dropZone").onclick = () => el("fileInput").click();
-  el("dropZone").ondragover = (e) => e.preventDefault();
-  el("dropZone").ondrop = (e) => {
-    e.preventDefault();
-    handleFile(e.dataTransfer.files[0]);
-  };
-
-  el("btnExportCsv").onclick = () =>
-    currentProject && downloadText(`${currentProject.fileName}.csv`, exportVerticesCsv(currentProject), "text/csv");
-  el("btnExportKml").onclick = () =>
-    currentProject && downloadText(`${currentProject.fileName}_utm.kml`, exportProjectKml(currentProject), "application/vnd.google-earth.kml+xml");
-
-  el("btnDrawBox").onclick = () => boxCtrl.startDraw();
-  el("btnQuickBox").onclick = () => boxCtrl.setQuickSquare(1000);
-  boxCtrl.onSelectionChange = ({ zooms, count, max }) => {
-    el("boxEstimate").textContent = `Zooms ${zooms.join("/")} (~1 m/px) • ${count}/${max} tiles`;
-    el("btnDownloadBox").disabled = count === 0 || count > max;
-  };
-
-  el("btnDownloadBox").onclick = async () => {
-    el("btnDownloadBox").disabled = true;
-    el("btnCancelBox").disabled = false;
-    try {
-      await boxCtrl.downloadSelected({
-        provider: currentBasemap,
-        name: el("boxName").value.trim(),
-        onProgress: ({ done, total }) => {
-          const pct = Math.round((done / total) * 100);
-          el("boxProgressFill").style.width = `${pct}%`;
-          el("boxEstimate").textContent = `Baixando ${done}/${total} tiles (${pct}%)`;
-        },
-      });
-      await refreshOfflineAreas();
-    } catch (err) {
-      if (err.name !== "AbortError") alert(err.message);
-    } finally {
-      el("btnDownloadBox").disabled = false;
-      el("btnCancelBox").disabled = true;
+function updateZonePill(info) {
+  const b = el("zoneBadge");
+  b.textContent = `${info.zone}${info.hemi}`;
+  b.className = `pill mono ${info.extrapolated ? "pill-warn" : ""}`;
+  if (activeProject) {
+    activeProject.activeZone = info;
+    if (activeProject.kmlFeatures?.length) {
+      viewer.renderKml(recomputeProject(activeProject.kmlFeatures, activeProject.kmlName), false);
     }
-  };
-  el("btnCancelBox").onclick = () => boxCtrl.cancelDownload();
-  el("btnClearOffline").onclick = async () => {
-    await clearAllOffline();
-    refreshOfflineAreas();
-  };
+  }
+}
 
-  el("btnGps").onclick = () => {
-    const active = viewer.toggleGps(
-      ({ lat, lon, accuracy, utm }) => {
-        el("gpsStatus").textContent = `GPS ±${accuracy.toFixed(1)}m | E ${utm.easting.toFixed(2)} N ${utm.northing.toFixed(2)} (${lat.toFixed(5)}, ${lon.toFixed(5)})`;
-        fieldTools.onGpsUpdate({ lat, lon, accuracy, utm });
-      },
-      (msg) => alert(`GPS: ${msg}`)
-    );
-    el("btnGps").textContent = active ? "Parar GPS" : "Ativar GPS";
-  };
+function renderProjectOnMap(proj, fit = false) {
+  el("topProjectName").textContent = proj.farm || "SR-CAMPO";
+  if (proj.activeZone?.zone) setActiveZone(proj.activeZone.zone, proj.activeZone.hemi, proj.activeZone.extrapolated);
+  viewer.renderKml(proj.kmlFeatures?.length ? recomputeProject(proj.kmlFeatures, proj.kmlName) : null, fit);
+  viewer.renderCroqui(proj.croquiPoints || []);
+  viewer.renderTrees(proj.trees || []);
+  viewer.renderTrack(proj.trackPoints || []);
+}
 
-  el("btnMarkGps").onclick = () => {
-    if (!viewer.lastGps) return alert("Ative o GPS primeiro.");
-    const wp = viewer.addWaypoint(viewer.lastGps.lat, viewer.lastGps.lon, `PT-${waypointSeq++}`);
-    el("waypointList").insertAdjacentHTML("afterbegin", `<div class="vertex-row mono"><strong>${wp.label}</strong><span>E ${wp.utm.easting.toFixed(2)} N ${wp.utm.northing.toFixed(2)}</span></div>`);
-  };
+function setActiveDock(key) {
+  document.querySelectorAll(".dock-btn").forEach((b) => b.classList.toggle("active", b.dataset.nav === key));
+}
 
-  el("btnMarkMap").onclick = () => {
-    markMode = !markMode;
-    el("btnMarkMap").classList.toggle("btn-primary", markMode);
-    viewer.map.getContainer().style.cursor = markMode ? "crosshair" : "";
-  };
+function closePage() {
+  el("pageHost").classList.add("hidden");
+  el("pageHost").innerHTML = "";
+  el("moreSheet").classList.add("hidden");
+  gpsUiListener = null;
+  setActiveDock("map");
+}
 
-  viewer.map.on("click", (e) => {
-    if (!markMode) return;
-    const wp = viewer.addWaypoint(e.latlng.lat, e.latlng.lng, `PT-${waypointSeq++}`);
-    el("waypointList").insertAdjacentHTML("afterbegin", `<div class="vertex-row mono"><strong>${wp.label}</strong><span>E ${wp.utm.easting.toFixed(2)} N ${wp.utm.northing.toFixed(2)}</span></div>`);
+function openPage(name) {
+  el("moreSheet").classList.add("hidden");
+  if (!PAGES[name]) return closePage();
+  const host = el("pageHost");
+  host.classList.remove("hidden");
+  PAGES[name](host, appCtx);
+  setActiveDock(["croqui", "vistoria", "gps"].includes(name) ? name : "more");
+}
+
+function cancelCaptures() {
+  viewer.cancelSingleTapCapture();
+  boxCtrl.cancelTwoTapSelection();
+  el("captureBanner").classList.add("hidden");
+}
+
+function requestMapPick(targetPage, text) {
+  closePage();
+  cancelCaptures();
+  el("captureText").textContent = text;
+  el("captureBanner").classList.remove("hidden");
+  viewer.startSingleTapCapture((coord) => {
+    el("captureBanner").classList.add("hidden");
+    pendingCoord = coord;
+    openPage(targetPage);
+  });
+}
+
+function startOfflineTwoTap() {
+  closePage();
+  cancelCaptures();
+  el("captureBanner").classList.remove("hidden");
+  boxCtrl.startTwoTapSelection(
+    (step) => {
+      el("captureText").textContent = step === 1 ? "Offline: toque no canto inferior esquerdo (1/2)" : "Offline: toque no canto superior direito (2/2)";
+    },
+    () => {
+      el("captureBanner").classList.add("hidden");
+      openPage("offline");
+    }
+  );
+}
+
+function toggleGps() {
+  const on = viewer.toggleGps(
+    async ({ lat, lon, accuracy, utm }) => {
+      if (trackingActive && activeProject) {
+        const last = activeProject.trackPoints[activeProject.trackPoints.length - 1];
+        if (!last || Math.hypot(last.lat - lat, last.lon - lon) > 0.00003) {
+          activeProject.trackPoints.push({ lat, lon, ts: Date.now() });
+          await saveProject(activeProject);
+          viewer.renderTrack(activeProject.trackPoints);
+        }
+      }
+      gpsUiListener?.({ lat, lon, accuracy, utm });
+    },
+    (msg) => alert(`GPS: ${msg}`)
+  );
+  if (!on) trackingActive = false;
+}
+
+const appCtx = {
+  viewer,
+  boxCtrl,
+  getProject: () => activeProject,
+  getBasemap: () => BASEMAPS[basemapIdx].id,
+  closePage,
+  openPage,
+  requestMapPick,
+  startOfflineTwoTap,
+  consumePendingCoord: () => { const c = pendingCoord; pendingCoord = null; return c; },
+  onProjectChanged: (proj, fit = false) => { activeProject = proj; renderProjectOnMap(proj, fit); },
+  isGpsOn: () => viewer.watchId !== null,
+  toggleGps,
+  isTracking: () => trackingActive,
+  toggleTracking: () => {
+    trackingActive = !trackingActive;
+    if (trackingActive && viewer.watchId === null) toggleGps();
+  },
+  getHeading: () => headingDeg,
+  setHeading: (deg) => { headingDeg = deg; },
+  setGpsListener: (fn) => { gpsUiListener = fn; },
+};
+
+function bindEvents() {
+  el("btnTopProject").onclick = () => openPage("projects");
+  el("fabPoint").onclick = () => requestMapPick("croqui", "Toque no mapa para marcar o Ponto");
+  el("fabTree").onclick = () => requestMapPick("vistoria", "Toque no mapa para marcar a Árvore");
+  el("fabKml").onclick = () => openPage("kml");
+  el("fabOffline").onclick = () => startOfflineTwoTap();
+  el("fabLayer").onclick = () => {
+    basemapIdx = (basemapIdx + 1) % BASEMAPS.length;
+    viewer.setBasemap(BASEMAPS[basemapIdx].id);
+    el("fabLayerName").textContent = BASEMAPS[basemapIdx].label;
+  };
+  el("btnCancelCapture").onclick = cancelCaptures;
+
+  document.querySelectorAll(".dock-btn").forEach((btn) => {
+    btn.onclick = () => {
+      const nav = btn.dataset.nav;
+      if (nav === "map") closePage();
+      else if (nav === "more") el("moreSheet").classList.toggle("hidden");
+      else openPage(nav);
+    };
+  });
+  document.querySelectorAll("#moreSheet [data-page]").forEach((btn) => {
+    btn.onclick = () => openPage(btn.dataset.page);
   });
 
   viewer.map.on("mousemove", (e) => {
-    const utm = projectPoint(e.latlng.lat, e.latlng.lng);
-    el("cursorCoord").textContent = `E ${utm.easting.toFixed(2)} m | N ${utm.northing.toFixed(2)} m | ${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+    const u = projectPoint(e.latlng.lat, e.latlng.lng);
+    el("cursorCoord").textContent = `E ${u.easting.toFixed(1)} N ${u.northing.toFixed(1)} • ${u.epsg}`;
   });
 }
 
-registerServiceWorker();
-onZoneChange(updateZoneHud);
-updateZoneHud(getActiveZone());
-updateNetworkBadge();
-window.addEventListener("online", updateNetworkBadge);
-window.addEventListener("offline", updateNetworkBadge);
-setupEvents();
-refreshOfflineAreas();
+(async function init() {
+  onZoneChange(updateZonePill);
+  updateNet();
+  window.addEventListener("online", updateNet);
+  window.addEventListener("offline", updateNet);
+  activeProject = await ensureActiveProject();
+  renderProjectOnMap(activeProject, true);
+  updateZonePill(getActiveZone());
+  bindEvents();
+})();

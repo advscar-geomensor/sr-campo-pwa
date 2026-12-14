@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0F2942" />
+  <meta name="theme-color" content="#132B43" />
   <title>SR-CAMPO | SAMUEL REIS — Geomensura &amp; Topografia</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./assets/icon-app.svg" type="image/svg+xml" />
@@ -18,165 +18,48 @@
 <body>
   <div id="map"></div>
 
-  <header class="top-bar liquid-glass contour-backdrop">
-    <div class="brand-wrap">
-      <img src="./assets/logo-samuel-reis.svg" alt="SAMUEL REIS" class="brand-logo" />
-      <div>
-        <div class="brand-title">SAMUEL REIS — Geomensura &amp; Topografia</div>
-        <div class="brand-sub mono">Samuel Clemente Alves dos Reis | CFT-MG: 09848242600 | INCRA/SIGEF: OMOM | (34) 9 9102-4033</div>
-      </div>
+  <header class="slim-topbar liquid-glass">
+    <div id="btnTopProject" class="brand-mini" title="Trocar projeto">
+      <img src="./assets/logo-samuel-reis.svg" alt="SAMUEL REIS" />
+      <span id="topProjectName" class="proj-name-pill">SR-CAMPO</span>
     </div>
-    <div class="top-actions">
-      <select id="basemapSelect" class="select-glass" aria-label="Mapa base">
-        <option value="esri">Satélite Esri HD</option>
-        <option value="opentopo">Relevo OpenTopoMap</option>
-        <option value="osm">OpenStreetMap</option>
-      </select>
-      <span id="zoneBadge" class="pill mono">UTM 23S (EPSG:31983)</span>
-      <span id="netBadge" class="pill mono pill-online">ONLINE</span>
-      <button id="btnToggleDrawer" class="btn" type="button">Painel</button>
+    <div class="top-pills">
+      <span id="zoneBadge" class="pill mono">23S</span>
+      <span id="netBadge" class="pill mono pill-online">ON</span>
     </div>
   </header>
 
-  <aside id="sideDrawer" class="side-drawer liquid-glass contour-backdrop">
-    <div class="drawer-tabs">
-      <button class="tab-btn active" data-tab="tabKml" type="button">KML</button>
-      <button class="tab-btn" data-tab="tabOffline" type="button">Offline</button>
-      <button class="tab-btn" data-tab="tabField" type="button">GPS</button>
-      <button class="tab-btn" data-tab="tabVistoria" type="button">Vistoria</button>
-    </div>
-    <div class="drawer-body">
-      <section id="tabKml" class="tab-panel active">
-        <div id="dropZone" class="dropzone">
-          <strong>Importar .KML ou .KMZ</strong>
-          <div style="font-size:11px;opacity:.75;margin-top:4px">Toque ou arraste o arquivo para projetar vértices V1..Vn</div>
-          <input id="fileInput" type="file" accept=".kml,.kmz" hidden />
-        </div>
-        <div id="extrapolationNotice" class="pill pill-warn hidden" style="font-size:11px;border-radius:10px">
-          Aviso Técnico: vértices extrapolados para o fuso ativo.
-        </div>
-        <div class="metrics-grid">
-          <div class="metric-item"><div class="metric-label">Área (ha)</div><div id="mHa" class="metric-val mono">0.0000 ha</div></div>
-          <div class="metric-item"><div class="metric-label">Perímetro</div><div id="mPerim" class="metric-val mono">0.00 m</div></div>
-          <div class="metric-item"><div class="metric-label">Alq. Mineiro (4,84)</div><div id="mAlqMg" class="metric-val mono">0.0000 alq</div></div>
-          <div class="metric-item"><div class="metric-label">Alq. Paulista (2,42)</div><div id="mAlqSp" class="metric-val mono">0.0000 alq</div></div>
-        </div>
-        <div class="field-row">
-          <button id="btnExportCsv" class="btn btn-topo" type="button" disabled>Exportar CSV</button>
-          <button id="btnExportKml" class="btn" type="button" disabled>Exportar KML</button>
-        </div>
-        <div id="vertexList" class="vertex-list"></div>
-      </section>
-
-      <section id="tabOffline" class="tab-panel">
-        <div class="card">
-          <div style="font-size:12px;font-weight:600;margin-bottom:8px">Baixar Trecho (~1 m/px) em IndexedDB</div>
-          <input id="boxName" class="select-glass" style="width:100%;margin-bottom:8px" placeholder="Nome do trecho (ex.: Fazenda Boa Vista)" />
-          <div class="field-row" style="margin-bottom:8px">
-            <button id="btnDrawBox" class="btn" type="button">Desenhar Quadrado</button>
-            <button id="btnQuickBox" class="btn" type="button">Quadrado 1 km²</button>
-          </div>
-          <div id="boxEstimate" class="mono" style="font-size:11px;margin-bottom:6px;opacity:.85">Selecione uma área no mapa.</div>
-          <div class="progress-track" style="margin-bottom:8px"><div id="boxProgressFill" class="progress-fill"></div></div>
-          <div class="field-row">
-            <button id="btnDownloadBox" class="btn btn-primary" type="button" disabled>Baixar Offline</button>
-            <button id="btnCancelBox" class="btn" type="button" disabled>Cancelar</button>
-          </div>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span id="offlineStats" class="mono" style="font-size:11px">0 áreas • 0 tiles</span>
-          <button id="btnClearOffline" class="btn" type="button">Limpar Tudo</button>
-        </div>
-        <div id="offlineAreasList" class="vertex-list"></div>
-      </section>
-
-      <section id="tabField" class="tab-panel">
-        <div class="card">
-          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Fuso UTM Ativo (SIRGAS 2000)</div>
-          <select id="zoneSelect" class="select-glass" style="width:100%">
-            <option value="21">Zona 21S (EPSG:31981)</option>
-            <option value="22">Zona 22S (EPSG:31982)</option>
-            <option value="23" selected>Zona 23S (EPSG:31983)</option>
-            <option value="24">Zona 24S (EPSG:31984)</option>
-          </select>
-        </div>
-        <div class="card">
-          <div style="font-size:12px;font-weight:600;margin-bottom:8px">GPS &amp; Pontos em Campo</div>
-          <div class="field-row" style="margin-bottom:8px">
-            <button id="btnGps" class="btn btn-primary" type="button">Ativar GPS</button>
-            <button id="btnMarkGps" class="btn btn-topo" type="button">Marcar GPS</button>
-            <button id="btnMarkMap" class="btn" type="button">Marcar Toque</button>
-          </div>
-          <div id="gpsStatus" class="mono" style="font-size:11px;opacity:.85">GPS inativo.</div>
-        </div>
-        <div id="waypointList" class="vertex-list"></div>
-      </section>
-
-      <section id="tabVistoria" class="tab-panel">
-        <div class="card">
-          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Locação (Ir até o vértice) &amp; Bússola</div>
-          <select id="navTargetSelect" class="select-glass" style="width:100%;margin-bottom:6px"><option value="">Selecione vértice alvo...</option></select>
-          <div class="field-row" style="margin-bottom:6px">
-            <button id="btnCompass" class="btn" type="button">Ativar Bússola</button>
-            <span id="compassReadout" class="mono" style="font-size:11px;align-self:center">Bússola: --</span>
-          </div>
-          <div id="navReadout" class="mono" style="font-size:11px;opacity:.88">Aguardando GPS e alvo.</div>
-        </div>
-        <div class="card">
-          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Conversor Rápido (Geo ↔ UTM)</div>
-          <div class="field-row" style="margin-bottom:6px">
-            <input id="convLat" class="select-glass" style="flex:1" placeholder="Lat / GMS" />
-            <input id="convLon" class="select-glass" style="flex:1" placeholder="Lon / GMS" />
-          </div>
-          <div class="field-row" style="margin-bottom:6px">
-            <input id="convE" class="select-glass" style="flex:1" placeholder="Easting (m)" />
-            <input id="convN" class="select-glass" style="flex:1" placeholder="Northing (m)" />
-          </div>
-          <button id="btnConvertGeo" class="btn btn-topo" type="button">Converter &amp; Ir</button>
-        </div>
-        <div class="card">
-          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Foto com Carimbo Georreferenciado</div>
-          <input id="photoLabel" class="select-glass" style="width:100%;margin-bottom:6px" placeholder="Rótulo (ex.: Marco M1, APP)" />
-          <input id="photoInput" type="file" accept="image/*" capture="environment" class="select-glass" style="width:100%;margin-bottom:6px" />
-          <div id="photoGallery" class="photo-grid"></div>
-        </div>
-        <div class="card">
-          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Árvore Isolada (IEF-MG)</div>
-          <select id="treeSpecies" class="select-glass" style="width:100%;margin-bottom:6px"></select>
-          <div id="treeAlert" class="pill pill-warn hidden" style="font-size:11px;margin-bottom:6px"></div>
-          <div class="field-row" style="margin-bottom:6px">
-            <input id="treeCap" type="number" step="0.1" class="select-glass" style="flex:1" placeholder="CAP (cm)" />
-            <input id="treeHeight" type="number" step="0.1" class="select-glass" style="flex:1" placeholder="Alt (m)" />
-            <button id="btnAddTree" class="btn btn-primary" type="button">Registrar</button>
-          </div>
-          <div id="treeSummary" class="mono" style="font-size:11px;opacity:.85">0 árvores registradas.</div>
-        </div>
-        <div class="card">
-          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Checklist Ambiental &amp; Assinatura</div>
-          <div id="checklistBox" class="vertex-list" style="max-height:140px;margin-bottom:8px"></div>
-          <canvas id="sigCanvas" class="sig-canvas"></canvas>
-          <div class="field-row" style="margin-top:8px">
-            <button id="btnClearSig" class="btn" type="button">Limpar Assinatura</button>
-            <button id="btnOpenReport" class="btn btn-primary" type="button">Relatório A4 Oficial</button>
-          </div>
-        </div>
-      </section>
-    </div>
-  </aside>
-
-  <div class="compass-rose liquid-glass" aria-hidden="true">
-    <svg viewBox="0 0 64 64" fill="none">
-      <circle cx="32" cy="32" r="28" stroke="#F5F5F7" stroke-opacity="0.25" stroke-width="1.2"/>
-      <polygon points="32,6 37,30 32,25 27,30" fill="#F27D26"/>
-      <polygon points="32,58 37,34 32,39 27,34" fill="#F5F5F7" fill-opacity="0.45"/>
-      <text x="32" y="15" text-anchor="middle" fill="#F5F5F7" font-size="7" font-weight="700" font-family="Montserrat,sans-serif">N</text>
-    </svg>
+  <div id="mapFabs" class="map-fab-stack">
+    <button id="fabPoint" class="fab-chip accent" type="button"><span>+</span><span>Ponto</span></button>
+    <button id="fabTree" class="fab-chip topo" type="button"><span>♣</span><span>Árvore</span></button>
+    <button id="fabKml" class="fab-chip" type="button"><span>◈</span><span>KML</span></button>
+    <button id="fabOffline" class="fab-chip" type="button"><span>⬇</span><span>Offline</span></button>
+    <button id="fabLayer" class="fab-chip" type="button"><span>▤</span><span id="fabLayerName">Esri</span></button>
   </div>
 
-  <footer class="coord-hud liquid-glass mono">
-    <span id="cursorCoord">E -- | N -- | Uberaba/MG e Triângulo Mineiro</span>
-    <span>contato@samuelreisagrimensura.com.br</span>
-  </footer>
+  <div id="captureBanner" class="capture-banner liquid-glass hidden">
+    <span id="captureText">Toque no mapa...</span>
+    <button id="btnCancelCapture" class="btn btn-danger" style="min-height:30px;padding:4px 10px" type="button">Cancelar</button>
+  </div>
+
+  <div id="cursorCoord" class="coord-chip liquid-glass mono">Uberaba/MG • SIRGAS 2000</div>
+
+  <div id="pageHost" class="hidden"></div>
+
+  <div id="moreSheet" class="more-sheet liquid-glass hidden">
+    <button class="btn" data-page="projects" type="button">Projetos &amp; Fazendas</button>
+    <button class="btn" data-page="kml" type="button">Importar KML / KMZ</button>
+    <button class="btn" data-page="offline" type="button">Mapa Offline (2 Toques)</button>
+    <button class="btn btn-primary" data-page="export" type="button">Exportar Peças (.ZIP / A4)</button>
+  </div>
+
+  <nav class="ios-dock liquid-glass" aria-label="Navegação principal">
+    <button class="dock-btn active" data-nav="map" type="button"><span class="dock-ico">⌖</span><span>Mapa</span></button>
+    <button class="dock-btn" data-nav="croqui" type="button"><span class="dock-ico">✎</span><span>Croqui</span></button>
+    <button class="dock-btn" data-nav="vistoria" type="button"><span class="dock-ico">♣</span><span>Vistoria</span></button>
+    <button class="dock-btn" data-nav="gps" type="button"><span class="dock-ico">◎</span><span>GPS</span></button>
+    <button class="dock-btn" data-nav="more" type="button"><span class="dock-ico">☰</span><span>Menu</span></button>
+  </nav>
 
   <div id="utmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-box liquid-glass">
