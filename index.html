@@ -23,7 +23,7 @@
       <img src="./assets/logo-samuel-reis.svg" alt="SAMUEL REIS" class="brand-logo" />
       <div>
         <div class="brand-title">SAMUEL REIS — Geomensura &amp; Topografia</div>
-        <div class="brand-sub mono">Samuel Clemente Alves dos Reis | CFT 09848242600 | INCRA/SIGEF: OMOM | (34) 9 9102-4033</div>
+        <div class="brand-sub mono">Samuel Clemente Alves dos Reis | CFT-MG: 09848242600 | INCRA/SIGEF: OMOM | (34) 9 9102-4033</div>
       </div>
     </div>
     <div class="top-actions">
@@ -40,9 +40,10 @@
 
   <aside id="sideDrawer" class="side-drawer liquid-glass contour-backdrop">
     <div class="drawer-tabs">
-      <button class="tab-btn active" data-tab="tabKml" type="button">KML &amp; Vértices</button>
-      <button class="tab-btn" data-tab="tabOffline" type="button">Offline 1m/px</button>
-      <button class="tab-btn" data-tab="tabField" type="button">Campo &amp; GPS</button>
+      <button class="tab-btn active" data-tab="tabKml" type="button">KML</button>
+      <button class="tab-btn" data-tab="tabOffline" type="button">Offline</button>
+      <button class="tab-btn" data-tab="tabField" type="button">GPS</button>
+      <button class="tab-btn" data-tab="tabVistoria" type="button">Vistoria</button>
     </div>
     <div class="drawer-body">
       <section id="tabKml" class="tab-panel active">
@@ -109,6 +110,56 @@
           <div id="gpsStatus" class="mono" style="font-size:11px;opacity:.85">GPS inativo.</div>
         </div>
         <div id="waypointList" class="vertex-list"></div>
+      </section>
+
+      <section id="tabVistoria" class="tab-panel">
+        <div class="card">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Locação (Ir até o vértice) &amp; Bússola</div>
+          <select id="navTargetSelect" class="select-glass" style="width:100%;margin-bottom:6px"><option value="">Selecione vértice alvo...</option></select>
+          <div class="field-row" style="margin-bottom:6px">
+            <button id="btnCompass" class="btn" type="button">Ativar Bússola</button>
+            <span id="compassReadout" class="mono" style="font-size:11px;align-self:center">Bússola: --</span>
+          </div>
+          <div id="navReadout" class="mono" style="font-size:11px;opacity:.88">Aguardando GPS e alvo.</div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Conversor Rápido (Geo ↔ UTM)</div>
+          <div class="field-row" style="margin-bottom:6px">
+            <input id="convLat" class="select-glass" style="flex:1" placeholder="Lat / GMS" />
+            <input id="convLon" class="select-glass" style="flex:1" placeholder="Lon / GMS" />
+          </div>
+          <div class="field-row" style="margin-bottom:6px">
+            <input id="convE" class="select-glass" style="flex:1" placeholder="Easting (m)" />
+            <input id="convN" class="select-glass" style="flex:1" placeholder="Northing (m)" />
+          </div>
+          <button id="btnConvertGeo" class="btn btn-topo" type="button">Converter &amp; Ir</button>
+        </div>
+        <div class="card">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Foto com Carimbo Georreferenciado</div>
+          <input id="photoLabel" class="select-glass" style="width:100%;margin-bottom:6px" placeholder="Rótulo (ex.: Marco M1, APP)" />
+          <input id="photoInput" type="file" accept="image/*" capture="environment" class="select-glass" style="width:100%;margin-bottom:6px" />
+          <div id="photoGallery" class="photo-grid"></div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Árvore Isolada (IEF-MG)</div>
+          <select id="treeSpecies" class="select-glass" style="width:100%;margin-bottom:6px"></select>
+          <div id="treeAlert" class="pill pill-warn hidden" style="font-size:11px;margin-bottom:6px"></div>
+          <div class="field-row" style="margin-bottom:6px">
+            <input id="treeCap" type="number" step="0.1" class="select-glass" style="flex:1" placeholder="CAP (cm)" />
+            <input id="treeHeight" type="number" step="0.1" class="select-glass" style="flex:1" placeholder="Alt (m)" />
+            <button id="btnAddTree" class="btn btn-primary" type="button">Registrar</button>
+          </div>
+          <div id="treeSummary" class="mono" style="font-size:11px;opacity:.85">0 árvores registradas.</div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Checklist Ambiental &amp; Assinatura</div>
+          <div id="checklistBox" class="vertex-list" style="max-height:140px;margin-bottom:8px"></div>
+          <canvas id="sigCanvas" class="sig-canvas"></canvas>
+          <div class="field-row" style="margin-top:8px">
+            <button id="btnClearSig" class="btn" type="button">Limpar Assinatura</button>
+            <button id="btnOpenReport" class="btn btn-primary" type="button">Relatório A4 Oficial</button>
+          </div>
+        </div>
       </section>
     </div>
   </aside>

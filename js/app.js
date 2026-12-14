@@ -2,6 +2,7 @@ import { EarthViewer } from "./earth-viewer.js";
 import { exportProjectKml, exportVerticesCsv, importGeoFile, recomputeProject } from "./kml-importer.js";
 import { OfflineBoxController } from "./offline-box-downloader.js";
 import { clearAllOffline, deleteArea, getStorageStats, listAreas } from "./offline-store.js";
+import { initFieldToolsUi } from "./ui-field-tools.js";
 import { getActiveZone, onZoneChange, projectPoint, setActiveZone } from "./utm-zone-manager.js";
 
 const viewer = new EarthViewer("map");
@@ -11,6 +12,7 @@ let currentProject = null;
 let currentBasemap = "esri";
 let waypointSeq = 1;
 let markMode = false;
+const fieldTools = initFieldToolsUi({ viewer, getProject: () => currentProject });
 
 const el = (id) => document.getElementById(id);
 
@@ -92,9 +94,7 @@ async function refreshOfflineAreas() {
 
 function downloadText(filename, content, mime) {
   const blob = new Blob([content], { type: mime });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: filename });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -105,6 +105,7 @@ async function handleFile(file) {
     currentProject = await importGeoFile(file);
     renderProjectPanel(currentProject);
     viewer.renderProject(currentProject);
+    fieldTools.syncTargets(currentProject);
   } catch (err) {
     alert(err.message);
   }
@@ -177,6 +178,7 @@ function setupEvents() {
     const active = viewer.toggleGps(
       ({ lat, lon, accuracy, utm }) => {
         el("gpsStatus").textContent = `GPS ±${accuracy.toFixed(1)}m | E ${utm.easting.toFixed(2)} N ${utm.northing.toFixed(2)} (${lat.toFixed(5)}, ${lon.toFixed(5)})`;
+        fieldTools.onGpsUpdate({ lat, lon, accuracy, utm });
       },
       (msg) => alert(`GPS: ${msg}`)
     );

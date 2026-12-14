@@ -44,8 +44,8 @@
 
 .drawer-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
   padding: 10px;
   border-bottom: 1px solid var(--glass-border);
 }
@@ -179,6 +179,11 @@
   padding: 7px 10px;
   font-size: 12px;
 }
+
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.photo-thumb { width: 100%; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--glass-border); cursor: pointer; }
+.sig-canvas { width: 100%; height: 100px; background: #F7F6F2; border-radius: 10px; border: 1px solid var(--glass-border); touch-action: none; }
+.hidden { display: none !important; }
 
 @media (max-width: 720px) {
   .brand-sub { display: none; }

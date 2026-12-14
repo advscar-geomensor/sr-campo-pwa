@@ -1,17 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
     <linearGradient id="appGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0F2942"/>
+      <stop offset="0%" stop-color="#132B43"/>
       <stop offset="100%" stop-color="#081624"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#appGrad)"/>
-  <path d="M48 340C120 268 184 368 260 310C330 256 396 332 464 274" stroke="#3B6B43" stroke-width="12" stroke-linecap="round"/>
-  <path d="M48 394C132 334 204 422 288 366C358 320 412 376 464 344" stroke="#3B6B43" stroke-width="9" stroke-linecap="round" opacity="0.65"/>
-  <circle cx="256" cy="230" r="108" stroke="#F5F5F7" stroke-opacity="0.28" stroke-width="7" stroke-dasharray="16 12"/>
-  <circle cx="256" cy="230" r="58" stroke="#F27D26" stroke-width="10"/>
-  <path d="M256 88V158M256 302V372M114 230H184M328 230H398" stroke="#F5F5F7" stroke-width="10" stroke-linecap="round"/>
-  <polygon points="256,138 278,196 256,182 234,196" fill="#F27D26"/>
-  <circle cx="256" cy="230" r="15" fill="#F27D26"/>
-  <text x="256" y="456" text-anchor="middle" fill="#F5F5F7" font-family="sans-serif" font-weight="700" font-size="38" letter-spacing="4">SR-CAMPO</text>
+  <g transform="translate(56, 34) scale(2.0)">
+    <g fill="none" stroke="rgba(248,250,252,0.42)" stroke-width="2.1" stroke-linecap="round">
+      <path d="M 46 86 C 54 78, 66 78, 76 68 C 82 62, 86 52, 92 48"/>
+      <path d="M 52 94 C 62 84, 74 84, 84 74 C 90 68, 92 60, 96 56"/>
+      <path d="M 108 50 C 118 54, 124 62, 134 66"/>
+      <path d="M 48 112 C 56 116, 62 126, 72 130"/>
+    </g>
+    <path d="M 134 106 L 160 106 L 146 128 L 122 146 L 106 156 L 106 134 A 34 34 0 0 0 134 106 Z" fill="#62915F"/>
+    <path d="M 94 38 A 62 62 0 0 0 38 94" stroke="#F8FAFC" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M 38 106 A 62 62 0 0 0 94 162" stroke="#F8FAFC" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M 94 66 A 34 34 0 0 0 66 94" stroke="#F8FAFC" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M 66 106 A 34 34 0 0 0 94 134" stroke="#F8FAFC" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M 106 66 A 34 34 0 0 1 134 94" stroke="#62915F" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M 134 106 A 34 34 0 0 1 106 134" stroke="#62915F" stroke-width="5.5" stroke-linecap="round"/>
+    <polyline points="106,38 158,38 164,74 182,100" stroke="#62915F" stroke-width="5.5" stroke-linecap="round"/>
+    <polyline points="182,100 158,124 158,164 120,164 100,186 100,122" stroke="#F8FAFC" stroke-width="5.5" stroke-linecap="round"/>
+    <line x1="16" y1="100" x2="78" y2="100" stroke="#F8FAFC" stroke-width="5.5" stroke-linecap="round"/>
+    <line x1="100" y1="16" x2="100" y2="82" stroke="#F28E3D" stroke-width="5.5" stroke-linecap="round"/>
+    <line x1="122" y1="100" x2="174" y2="100" stroke="#F28E3D" stroke-width="5.5" stroke-linecap="round"/>
+    <line x1="56" y1="144" x2="114" y2="86" stroke="#62915F" stroke-width="5.5" stroke-linecap="round"/>
+    <line x1="120" y1="80" x2="154" y2="46" stroke="#F28E3D" stroke-width="5.5" stroke-linecap="round"/>
+    <polyline points="140,44 156,44 156,60" stroke="#F28E3D" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="256" y="468" text-anchor="middle" fill="#F8FAFC" font-family="Montserrat,sans-serif" font-weight="700" font-size="36" letter-spacing="4">SR-CAMPO</text>
 </svg>

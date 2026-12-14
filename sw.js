@@ -1,4 +1,4 @@
-const CACHE_VERSION = "sr-campo-shell-v1";
+const CACHE_VERSION = "sr-campo-shell-v2";
 const CDN_CACHE = "sr-campo-cdn-v1";
 
 const APP_SHELL = [
@@ -16,6 +16,11 @@ const APP_SHELL = [
   "./js/offline-box-downloader.js",
   "./js/kml-importer.js",
   "./js/earth-viewer.js",
+  "./js/camera-stamp.js",
+  "./js/environmental-tools.js",
+  "./js/field-nav.js",
+  "./js/report-generator.js",
+  "./js/ui-field-tools.js",
   "./js/app.js",
 ];
 
