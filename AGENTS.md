@@ -1,16 +1,20 @@
-# AGENTS.md — SR-CAMPO PWA (SAMUEL REIS — Geomensura & Topografia)
+# AGENTS.md — SR-CAMPO PWA v2 (SAMUEL REIS — Geomensura & Topografia)
 
 ## Regras Obrigatórias do Projeto
-1. **Economia de Tokens**: Nunca imprima arquivos inteiros, dumps JSON/HTML/CSS ou logs extensos no chat.
-2. **Modularidade Estrita**: Mantenha cada arquivo modular e pequeno (**<= 220 linhas**). Se um módulo crescer além disso, extraia helpers dedicados.
-3. **Segurança**: Nunca exponha chaves de API, tokens ou segredos no frontend. Centralize configurações sensíveis e proxies em `netlify/functions/geo-bridge.mjs`.
-4. **Arquitetura Zero-Build**: HTML5 + CSS + ES Modules nativos (offline-first PWA), preservando a estrutura:
-   - `assets/` (logos SVG, ícones PWA)
-   - `css/` (folhas de estilo modulares)
-   - `js/` (módulos ES6)
-   - `fontes_obrigatorias/` (fontes locais `.woff2` opcionais com fallback CDN)
+1. **Modularidade Estrita**: Mantenha cada módulo em `src/` pequeno e coeso (**<= 220 linhas**). Extraia helpers dedicados sempre que necessário.
+2. **Segurança**: Nunca exponha chaves de API ou segredos no frontend. Centralize proxies em `netlify/functions/geo-bridge.mjs`. Nunca use `innerHTML` com dados do usuário sem escape/DOM APIs seguras.
+3. **Arquitetura Offline-First (Vite + TypeScript + Workbox + Leaflet)**:
+   - `public/assets/` (logos SVG, ícones PWA)
+   - `public/fontes_obrigatorias/` (fontes `.woff2` locais opcionais)
+   - `src/types/` (contratos TypeScript estritos)
+   - `src/geo/` (matemática geodésica SIRGAS 2000, importadores, exportadores DXF/KML/CSV/ZIP/A4)
+   - `src/storage/` (IndexedDB `sr-campo-v3` com stores isolados e migração v2→v3)
+   - `src/field/` (média GNSS, carimbo de câmera, bússola/Wake Lock, downloader offline)
+   - `src/map/` (Leaflet `EarthViewer`, camadas, medição rápida e locação)
+   - `src/ui/` e `src/styles/` (diálogos `<dialog>`, popovers nativos, tema Dark Glass / Modo Sol Forte)
+   - `tests/` (testes unitários Vitest)
    - `netlify/functions/` (funções serverless Netlify)
-5. **Relato Final**: Ao concluir alterações, informe apenas a lista de arquivos criados/alterados e um resumo curto (até 4 linhas).
+4. **Browser Support Policy**: Alvo principal iOS 17+ Safari PWA, Android Chrome recente e Desktop; permitir recursos Baseline Newly Available com fallback leve (<= 20 linhas, sem polyfills pesados).
 
 ## Responsável Técnico
 - **Empresa**: SAMUEL REIS — Geomensura & Topografia

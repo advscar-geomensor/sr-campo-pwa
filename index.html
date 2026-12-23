@@ -3,27 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var s = localStorage.getItem("sr_campo_color_scheme");
+      document.querySelector('meta[name="color-scheme"]').content = s || "dark";
+    } catch (e) {}
+  </script>
   <meta name="theme-color" content="#132B43" />
   <title>SR-CAMPO | SAMUEL REIS — Geomensura &amp; Topografia</title>
-  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./assets/icon-app.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Montserrat:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="./css/fonts.css" />
-  <link rel="stylesheet" href="./css/theme.css" />
-  <link rel="stylesheet" href="./css/layout.css" />
 </head>
 <body>
   <div id="map"></div>
 
   <header class="slim-topbar liquid-glass">
-    <div id="btnTopProject" class="brand-mini" title="Trocar projeto">
+    <button id="btnTopProject" class="brand-mini" type="button" title="Trocar projeto">
       <img src="./assets/logo-samuel-reis.svg" alt="SAMUEL REIS" />
       <span id="topProjectName" class="proj-name-pill">SR-CAMPO</span>
-    </div>
+    </button>
     <div class="top-pills">
+      <button id="btnThemeToggle" class="pill mono" type="button" title="Alternar Dark Glass / Modo Sol Forte">☀/☾</button>
       <span id="zoneBadge" class="pill mono">23S</span>
       <span id="netBadge" class="pill mono pill-online">ON</span>
     </div>
@@ -32,9 +35,25 @@
   <div id="mapFabs" class="map-fab-stack">
     <button id="fabPoint" class="fab-chip accent" type="button"><span>+</span><span>Ponto</span></button>
     <button id="fabTree" class="fab-chip topo" type="button"><span>♣</span><span>Árvore</span></button>
-    <button id="fabKml" class="fab-chip" type="button"><span>◈</span><span>KML</span></button>
+    <button id="fabMeasure" class="fab-chip" type="button"><span>📐</span><span>Régua</span></button>
+    <button id="fabLayers" class="fab-chip" type="button" popovertarget="layersPopover"><span>▤</span><span id="fabLayerName">Camadas</span></button>
     <button id="fabOffline" class="fab-chip" type="button"><span>⬇</span><span>Offline</span></button>
-    <button id="fabLayer" class="fab-chip" type="button"><span>▤</span><span id="fabLayerName">Esri</span></button>
+  </div>
+
+  <div id="layersPopover" popover class="popover-panel liquid-glass">
+    <div style="font-size:11px;font-weight:700;margin-bottom:6px">Mapa Base</div>
+    <div class="field-row" style="margin-bottom:10px">
+      <button class="btn" data-basemap="esri" type="button">Esri Sat</button>
+      <button class="btn" data-basemap="opentopo" type="button">Topo</button>
+      <button class="btn" data-basemap="osm" type="button">OSM</button>
+    </div>
+    <div style="font-size:11px;font-weight:700;margin-bottom:6px">Camadas Visíveis</div>
+    <div class="item-list">
+      <label class="item-row"><input type="checkbox" data-layer="kml" checked /> Poligonal KML/Geo</label>
+      <label class="item-row"><input type="checkbox" data-layer="croqui" checked /> Croqui &amp; Divisas</label>
+      <label class="item-row"><input type="checkbox" data-layer="trees" checked /> Árvores IEF-MG</label>
+      <label class="item-row"><input type="checkbox" data-layer="track" checked /> Trilha GPS</label>
+    </div>
   </div>
 
   <div id="captureBanner" class="capture-banner liquid-glass hidden">
@@ -42,15 +61,28 @@
     <button id="btnCancelCapture" class="btn btn-danger" style="min-height:30px;padding:4px 10px" type="button">Cancelar</button>
   </div>
 
+  <div id="measureHud" class="hud-float liquid-glass hidden">
+    <div id="measureText" class="mono" style="font-size:11px">Toque no mapa para medir</div>
+    <button id="btnStopMeasure" class="btn btn-danger" style="min-height:28px;padding:2px 8px" type="button">Fechar</button>
+  </div>
+
+  <div id="stakeoutHud" class="hud-float liquid-glass hidden">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span id="hudArrow" style="font-size:20px;display:inline-block">➤</span>
+      <div id="hudInfo" class="mono" style="font-size:11px">Locação ativa</div>
+    </div>
+    <button id="btnStopStakeout" class="btn btn-danger" style="min-height:28px;padding:2px 8px" type="button">Parar</button>
+  </div>
+
   <div id="cursorCoord" class="coord-chip liquid-glass mono">Uberaba/MG • SIRGAS 2000</div>
 
   <div id="pageHost" class="hidden"></div>
 
-  <div id="moreSheet" class="more-sheet liquid-glass hidden">
-    <button class="btn" data-page="projects" type="button">Projetos &amp; Fazendas</button>
-    <button class="btn" data-page="kml" type="button">Importar KML / KMZ</button>
-    <button class="btn" data-page="offline" type="button">Mapa Offline (2 Toques)</button>
-    <button class="btn btn-primary" data-page="export" type="button">Exportar Peças (.ZIP / A4)</button>
+  <div id="morePopover" popover class="more-sheet liquid-glass">
+    <button class="btn" data-page="projects" type="button">Projetos &amp; Imóveis</button>
+    <button class="btn" data-page="kml" type="button">Importar KML / GeoJSON / GPX</button>
+    <button class="btn" data-page="offline" type="button">Mapa Offline (2 Toques / KML)</button>
+    <button class="btn btn-primary" data-page="export" type="button">Exportar Peças (DXF / ZIP / A4)</button>
   </div>
 
   <nav class="ios-dock liquid-glass" aria-label="Navegação principal">
@@ -58,19 +90,20 @@
     <button class="dock-btn" data-nav="croqui" type="button"><span class="dock-ico">✎</span><span>Croqui</span></button>
     <button class="dock-btn" data-nav="vistoria" type="button"><span class="dock-ico">♣</span><span>Vistoria</span></button>
     <button class="dock-btn" data-nav="gps" type="button"><span class="dock-ico">◎</span><span>GPS</span></button>
-    <button class="dock-btn" data-nav="more" type="button"><span class="dock-ico">☰</span><span>Menu</span></button>
+    <button class="dock-btn" data-nav="more" type="button" popovertarget="morePopover"><span class="dock-ico">☰</span><span>Menu</span></button>
   </nav>
 
-  <div id="utmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-box liquid-glass">
-      <h3 id="utmModalTitle" style="font-size:16px;margin-bottom:8px">Divisa UTM</h3>
-      <p id="utmModalMessage" style="font-size:13px;line-height:1.45;margin:0 0 14px;color:var(--text-muted)"></p>
-      <div id="utmModalOptions" style="display:flex;flex-direction:column;gap:8px"></div>
-    </div>
-  </div>
+  <div id="toastHost" class="toast-host" aria-live="polite"></div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script type="module" src="./js/app.js"></script>
+  <dialog id="appDialog" closedby="any" aria-labelledby="appDialogTitle">
+    <div class="modal-box liquid-glass">
+      <h1 id="appDialogTitle" style="font-size:16px;margin-bottom:8px"></h1>
+      <p id="appDialogMsg" style="font-size:13px;line-height:1.45;margin:0 0 12px;color:var(--text-muted)"></p>
+      <input id="appDialogInput" class="input-glass hidden" style="margin-bottom:12px" />
+      <div id="appDialogActions" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

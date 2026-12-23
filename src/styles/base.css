@@ -1,0 +1,168 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg-app);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .brand-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+  margin: 0;
+}
+
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.hidden { display: none !important; }
+
+.liquid-glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-highlight);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-main);
+  background: var(--btn-bg);
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--mira-orange-bright), var(--mira-orange));
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-topo {
+  background: linear-gradient(135deg, var(--topo-green-light), var(--topo-green));
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.btn-danger {
+  background: rgba(220, 38, 38, 0.22);
+  border-color: rgba(239, 68, 68, 0.55);
+  color: light-dark(#991b1b, #fecaca);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface);
+  color: var(--text-main);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pill-warn { border-color: rgba(232, 122, 36, 0.75); background: rgba(232, 122, 36, 0.2); }
+.pill-online { border-color: rgba(98, 145, 95, 0.85); color: light-dark(#166534, #bbf7d0); }
+.pill-offline { border-color: rgba(232, 122, 36, 0.85); color: light-dark(#9a3412, #fed7aa); }
+
+.card {
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 13px;
+}
+
+.input-glass, .select-glass {
+  width: 100%;
+  min-height: 40px;
+  background: var(--input-bg);
+  color: var(--text-main);
+  border: 1px solid var(--glass-border);
+  border-radius: 11px;
+  padding: 8px 11px;
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+/* Native <dialog> & [popover] top-layer styling */
+dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-main);
+  max-width: min(460px, calc(100vw - 24px));
+  width: 100%;
+  margin: auto;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.22s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog:modal { overscroll-behavior: contain; }
+
+dialog::backdrop {
+  background-color: rgba(4, 10, 18, 0);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.22s;
+  transition-behavior: allow-discrete;
+}
+
+:is(dialog[open], [popover]:popover-open):where(:not([data-closing])) {
+  opacity: 1;
+  @starting-style { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(1);
+    @starting-style { transform: scale(0.94); }
+  }
+}
+
+dialog[open]:where(:not([data-closing]))::backdrop {
+  background-color: rgba(4, 10, 18, 0.65);
+  @starting-style { background-color: rgba(4, 10, 18, 0); }
+}
+
+[popover] {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.2s;
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog, [popover] { transition-duration: 0.05s; }
+}
+
+.modal-box { width: 100%; border-radius: 20px; padding: 18px; }
+
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  background: var(--glass-bg);
+  color: var(--text-main);
+  border: 1px solid var(--glass-border);
+}
